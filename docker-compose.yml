@@ -8,18 +8,54 @@ services:
       POSTGRES_PASSWORD: 12345
     volumes:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
-      - ./database/main.sql:/docker-entrypoint-initdb.d/02.sql
+      - ./database/master.sql:/docker-entrypoint-initdb.d/02.sql
+    command: postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10
     ports:
       - "6000:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U paco -d bdd_central" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
   sucursal-2:
     image: postgres:18
     environment:
-      POSTGRES_DB: bdd_sucursal_2
+      POSTGRES_DB: bdd_sucursal
       POSTGRES_USER: paco
       POSTGRES_PASSWORD: 12345
     volumes:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
       - ./database/store.sql:/docker-entrypoint-initdb.d/02.sql
       - ./database/store_2.sql:/docker-entrypoint-initdb.d/03.sql
+    command: postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10
     ports:
       - "6002:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U paco -d bdd_central" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  replication-setup:
+    image: postgres:18
+    depends_on:
+      central:
+        condition: service_healthy
+      sucursal-2:
+        condition: service_healthy
+    volumes:
+      - ./database:/sub
+    entrypoint: ["/bin/bash", "-c"]
+    command: >
+      "
+      set -e;
+      PGPASSWORD=$$POSTGRES_PASSWORD psql -h central -U paco -d bdd_central -f /sub/master_subscription.sql;
+      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-2 -U paco -d bdd_sucursal -f /sub/store_subscription.sql;      
+      "
+    environment:
+      POSTGRES_PASSWORD: 12345
+    restart: "no"
+

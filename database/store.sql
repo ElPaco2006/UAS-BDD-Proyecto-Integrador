@@ -134,3 +134,5 @@ CREATE TRIGGER tg_update_stock_balance_sale
     ON sale_detail
     FOR EACH ROW
 EXECUTE FUNCTION fn_update_stock_balance();
+
+CREATE PUBLICATION pub_sales FOR TABLE sale, sale_detail;
