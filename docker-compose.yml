@@ -67,22 +67,10 @@ services:
       sucursal-2:
         condition: service_healthy
     volumes:
-      - ./database/subscriptions:/subscriptions
-      - ./database/data:/data
-    entrypoint: ["/bin/bash", "-c"]
-    command: >
-      "
-      set -e;
-      PGPASSWORD=$$POSTGRES_PASSWORD psql -h central -U paco -d bdd_central -f /subscriptions/master_subscription.sql;
-      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-1 -U paco -d bdd_sucursal -f /subscriptions/store_1_subscription.sql;
-      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-2 -U paco -d bdd_sucursal -f /subscriptions/store_2_subscription.sql;   
-      
-      echo 'Rezando de que sincronize todo';
-      sleep 15;
-      
-      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-1 -U paco -d bdd_sucursal -f /data/store_1.sql;
-      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-2 -U paco -d bdd_sucursal -f /data/store_2.sql;
-      "
+      - ./database/subscriptions:/subscriptions:ro
+      - ./database/data:/data:ro
+      - ./database/setup.sh:/setup.sh:ro
+    entrypoint: ["/bin/bash", "/setup.sh"]
     environment:
       POSTGRES_PASSWORD: 12345
     restart: "no"
