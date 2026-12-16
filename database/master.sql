@@ -6,7 +6,8 @@ VALUES ('Tienda 1', 'Calle falsa #123', '6737320011', 'centro@empresa.com'),
 -- SUPPLIERS
 INSERT INTO supplier (name, phone_number, email)
 VALUES ('TRUPER', '', 'contact@truper.com'),
-       ('PRETUL', '', 'contact@pretul.com');
+       ('PRETUL', '', 'contact@pretul.com'),
+       ('Paco-Industries', '', 'paco@elpaco.dev');
 
 -- PRODUCTS
 INSERT INTO product (sku, name, price, supplier_id)
@@ -27,7 +28,10 @@ VALUES ('MACH-18X', 'Machete doble filo 18"', 200, FN_GET_SUPPLIER('TRUPER')),
        ('PRE-005', 'Llave española', 90.00, FN_GET_SUPPLIER('PRETUL')),
        ('PRE-006', 'Cutter metálico', 45.00, FN_GET_SUPPLIER('PRETUL')),
        ('PRE-007', 'Lima para metal', 75.00, FN_GET_SUPPLIER('PRETUL')),
-       ('PRE-008', 'Segueta manual', 65.00, FN_GET_SUPPLIER('PRETUL'));
+       ('PRE-008', 'Segueta manual', 65.00, FN_GET_SUPPLIER('PRETUL')),
+
+       ('PRUEBA-INF', 'Producto con mucho stock', 1, fn_get_supplier('Paco-Industries')),
+       ('PRUEBA-ZERO', 'Producto sin stock', 1, fn_get_supplier('Paco-Industries'));
 
 -- CUSTOMERS
 INSERT INTO customer (name, phone_number, rfc)

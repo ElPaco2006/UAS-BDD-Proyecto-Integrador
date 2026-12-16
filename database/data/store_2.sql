@@ -23,7 +23,8 @@ VALUES
     (fn_get_product('PRE-005'), 20),
     (fn_get_product('PRE-006'), 30),
     (fn_get_product('PRE-007'), 15),
-    (fn_get_product('PRE-008'), 20);
+    (fn_get_product('PRE-008'), 20),
+    (fn_get_product('PRUEBA-INF'), 999);;
 
 -- Sale 1: Paco (Tienda 2)
 SELECT fn_create_sale(

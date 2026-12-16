@@ -10,7 +10,8 @@ VALUES (fn_get_product('MACH-18X'), 2),
        (fn_get_product('TRU-001'), 4),
        (fn_get_product('TRU-002'), 8),
        (fn_get_product('TRU-003'), 3),
-       (fn_get_product('PRE-001'), 1);
+       (fn_get_product('PRE-001'), 1),
+        (fn_get_product('PRUEBA-INF'), 999);
 
 -- SELECT fn_create_sale(
 --                fn_get_customer('Paco'),
