@@ -67,20 +67,6 @@ CREATE TABLE sale_detail
     price          NUMERIC(19, 2) NOT NULL CHECK (price > 0)
 );
 
--- STOCK
-CREATE TABLE stock
-(
-    store_id   UUID
-        REFERENCES store (store_id),
-
-    product_id UUID
-        REFERENCES product (product_id),
-
-    balance    NUMERIC NOT NULL,
-
-    PRIMARY KEY (store_id, product_id)
-);
-
 -- RESUPPLY
 CREATE TABLE resupply
 (
@@ -106,9 +92,19 @@ CREATE FUNCTION fn_get_supplier(supplier_name TEXT)
     RETURNS UUID
     LANGUAGE SQL
     STABLE
-AS $$
-    SELECT supplier_id FROM supplier WHERE name = supplier_name LIMIT 1;
+AS
+$$
+SELECT supplier_id
+FROM supplier
+WHERE name = supplier_name
+LIMIT 1;
 $$;
+
+
+-- STORE
+INSERT INTO store (name, address, phone_number, email)
+VALUES ('Centro', 'Calle falsa #123', '6737320011', 'centro@empresa.com'),
+       ('Principal', 'Calle real #456', '673730022', 'principal@empresa.com');
 
 -- SUPPLIERS
 INSERT INTO supplier (name, phone_number, email)
