@@ -10,6 +10,47 @@ CREATE TABLE stock
     PRIMARY KEY (store_id, product_id)
 );
 
+CREATE OR REPLACE FUNCTION fn_create_sale(
+    p_customer_id UUID,
+    p_items JSONB
+)
+    RETURNS UUID
+    LANGUAGE PLPGSQL
+AS
+$$
+DECLARE
+    v_sale_id UUID;
+BEGIN
+    -- Create sale header.
+    INSERT INTO sale (customer_id)
+    VALUES (p_customer_id)
+    RETURNING sale_id INTO v_sale_id;
+
+    -- Insert sale details.
+    INSERT INTO sale_detail (sale_id, product_id, amount)
+    SELECT v_sale_id,
+           (item ->> 'product_id')::UUID,
+           (item ->> 'amount')::NUMERIC
+    FROM jsonb_array_elements(p_items) AS item;
+
+    RETURN v_sale_id;
+END;
+$$;
+
+CREATE FUNCTION fn_sale_item(
+    p_sku TEXT,
+    p_amount NUMERIC
+)
+    RETURNS JSONB
+    LANGUAGE SQL
+    STABLE
+AS
+$$
+SELECT jsonb_build_object(
+               'product_id', fn_get_product(p_sku),
+               'amount', p_amount
+       );
+$$;
 
 CREATE OR REPLACE FUNCTION fn_update_stock_balance()
     RETURNS TRIGGER
@@ -80,7 +121,6 @@ BEGIN
         END;
 END;
 $$;
-
 
 
 CREATE TRIGGER tg_update_stock_balance_resupply

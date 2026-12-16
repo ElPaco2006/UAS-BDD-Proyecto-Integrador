@@ -8,6 +8,7 @@ services:
       POSTGRES_PASSWORD: 12345
     volumes:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
+      - ./database/main.sql:/docker-entrypoint-initdb.d/02.sql
     ports:
       - "6000:5432"
   sucursal-2:
