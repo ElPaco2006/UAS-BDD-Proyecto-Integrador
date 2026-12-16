@@ -10,3 +10,15 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
     ports:
       - "6000:5432"
+  sucursal-2:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: bdd_sucursal_2
+      POSTGRES_USER: paco
+      POSTGRES_PASSWORD: 12345
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
+      - ./database/store.sql:/docker-entrypoint-initdb.d/02.sql
+      - ./database/store_2.sql:/docker-entrypoint-initdb.d/03.sql
+    ports:
+      - "6002:5432"
