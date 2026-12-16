@@ -63,28 +63,45 @@ CREATE TABLE sale_detail
     sale_detail_id UUID PRIMARY KEY DEFAULT UUIDV7(),
     sale_id        UUID REFERENCES sale (sale_id),
     product_id     UUID REFERENCES product (product_id),
-    amount         NUMERIC        NOT NULL CHECK (amount > 0),
-    price          NUMERIC(19, 2) NOT NULL CHECK (price > 0)
+    amount         NUMERIC        NOT NULL CHECK (amount > 0)
 );
 
 -- RESUPPLY
 CREATE TABLE resupply
 (
-    resupply_id UUID
-        PRIMARY KEY                               DEFAULT UUIDV7(),
-
-    store_id    UUID
-        REFERENCES store (store_id),
-
-    product_id  UUID
-        REFERENCES product (product_id),
-
-    supplier_id UUID
-        REFERENCES supplier (supplier_id),
-
+    resupply_id UUID PRIMARY KEY                  DEFAULT UUIDV7(),
+    store_id    UUID REFERENCES store (store_id),
+    product_id  UUID REFERENCES product (product_id),
+    supplier_id UUID REFERENCES supplier (supplier_id),
     created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     amount      NUMERIC                  NOT NULL CHECK (amount > 0)
 );
+
+
+-- Triggers and stuff
+CREATE FUNCTION fn_set_resupply_supplier()
+    RETURNS TRIGGER
+    LANGUAGE PLPGSQL
+AS $$
+BEGIN
+    SELECT supplier_id
+    INTO NEW.supplier_id
+    FROM product
+    WHERE product_id = NEW.product_id;
+
+    IF NEW.supplier_id IS NULL THEN
+        RAISE EXCEPTION 'Product % has no supplier assigned', NEW.product_id;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_set_resupply_supplier
+    BEFORE INSERT OR UPDATE OF product_id
+    ON resupply
+    FOR EACH ROW
+EXECUTE FUNCTION fn_set_resupply_supplier();
 
 
 -- Helpers
@@ -100,11 +117,87 @@ WHERE name = supplier_name
 LIMIT 1;
 $$;
 
+CREATE FUNCTION fn_get_store(store_name TEXT)
+    RETURNS UUID
+    LANGUAGE SQL
+    STABLE
+AS
+$$
+SELECT store_id
+FROM store
+WHERE name = store_name
+LIMIT 1;
+$$;
+
+CREATE FUNCTION fn_get_product(product_sku TEXT)
+    RETURNS UUID
+    LANGUAGE SQL
+    STABLE
+AS
+$$
+SELECT product_id
+FROM product
+WHERE sku = product_sku
+LIMIT 1;
+$$;
+
+CREATE FUNCTION fn_get_customer(customer_name TEXT)
+    RETURNS UUID
+    LANGUAGE SQL
+    STABLE
+AS
+$$
+SELECT customer_id
+FROM customer
+WHERE name = customer_name
+LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_create_sale(
+    p_customer_id UUID,
+    p_items JSONB
+)
+    RETURNS UUID
+    LANGUAGE PLPGSQL
+AS $$
+DECLARE
+    v_sale_id UUID;
+BEGIN
+    -- Create sale header.
+    INSERT INTO sale (customer_id)
+    VALUES (p_customer_id)
+    RETURNING sale_id INTO v_sale_id;
+
+    -- Insert sale details.
+    INSERT INTO sale_detail (sale_id, product_id, amount)
+    SELECT
+        v_sale_id,
+        (item->>'product_id')::UUID,
+        (item->>'amount')::NUMERIC
+    FROM jsonb_array_elements(p_items) AS item;
+
+    RETURN v_sale_id;
+END;
+$$;
+
+CREATE FUNCTION fn_sale_item(
+    p_sku TEXT,
+    p_amount NUMERIC
+)
+    RETURNS JSONB
+    LANGUAGE SQL
+    STABLE
+AS $$
+SELECT jsonb_build_object(
+               'product_id', fn_get_product(p_sku),
+               'amount', p_amount
+       );
+$$;
 
 -- STORE
 INSERT INTO store (name, address, phone_number, email)
-VALUES ('Centro', 'Calle falsa #123', '6737320011', 'centro@empresa.com'),
-       ('Principal', 'Calle real #456', '673730022', 'principal@empresa.com');
+VALUES ('Tienda 1', 'Calle falsa #123', '6737320011', 'centro@empresa.com'),
+       ('Tienda 2', 'Calle real #456', '673730022', 'principal@empresa.com');
 
 -- SUPPLIERS
 INSERT INTO supplier (name, phone_number, email)

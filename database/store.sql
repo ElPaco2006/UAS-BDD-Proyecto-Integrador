@@ -5,7 +5,9 @@ CREATE TABLE stock
         REFERENCES store (store_id),
     product_id UUID
         REFERENCES product (product_id),
-    balance    NUMERIC NOT NULL DEFAULT 0 CHECK (balance >= 0)
+    balance    NUMERIC NOT NULL DEFAULT 0 CHECK (balance >= 0),
+
+    PRIMARY KEY (store_id, product_id)
 );
 
 
@@ -26,8 +28,8 @@ BEGIN
 
     IF TG_OP = 'INSERT' THEN
 
-        INSERT INTO stock (store_id, product_id, balance)
-        VALUES (NEW.store_id, NEW.product_id, NEW.amount * stock_multiplier)
+        INSERT INTO stock (product_id, balance)
+        VALUES (NEW.product_id, NEW.amount * stock_multiplier)
         ON CONFLICT (store_id, product_id)
             DO UPDATE SET balance = stock.balance + EXCLUDED.balance;
 
@@ -51,8 +53,8 @@ BEGIN
           AND product_id = OLD.product_id;
 
         -- Apply the new operation.
-        INSERT INTO stock (store_id, product_id, balance)
-        VALUES (NEW.store_id, NEW.product_id, NEW.amount * stock_multiplier)
+        INSERT INTO stock (product_id, balance)
+        VALUES (NEW.product_id, NEW.amount * stock_multiplier)
         ON CONFLICT (store_id, product_id)
             DO UPDATE SET balance = stock.balance + EXCLUDED.balance;
         RETURN NEW;
