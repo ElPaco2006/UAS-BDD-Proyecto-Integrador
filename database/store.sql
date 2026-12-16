@@ -11,59 +11,76 @@ CREATE TABLE stock
 );
 
 
-CREATE FUNCTION fn_update_stock_balance()
+CREATE OR REPLACE FUNCTION fn_update_stock_balance()
     RETURNS TRIGGER
     LANGUAGE PLPGSQL
 AS
 $$
 DECLARE
-    stock_multiplier NUMERIC;
+    v_store_id   UUID;
+    v_multiplier NUMERIC;
 BEGIN
-    -- RESUPPLY increases stock.
-    -- SALE_DETAIL decreases stock.
-    stock_multiplier := CASE TG_TABLE_NAME
-                            WHEN 'resupply' THEN 1
-                            WHEN 'sale_detail' THEN -1
+    v_multiplier := CASE TG_TABLE_NAME
+                        WHEN 'resupply' THEN 1
+                        WHEN 'sale_detail' THEN -1
         END;
 
-    IF TG_OP = 'INSERT' THEN
-
-        INSERT INTO stock (product_id, balance)
-        VALUES (NEW.product_id, NEW.amount * stock_multiplier)
-        ON CONFLICT (store_id, product_id)
-            DO UPDATE SET balance = stock.balance + EXCLUDED.balance;
-
-        RETURN NEW;
-
-    ELSIF TG_OP = 'DELETE' THEN
-
-        UPDATE stock
-        SET balance = balance - (OLD.amount * stock_multiplier)
-        WHERE store_id = OLD.store_id
-          AND product_id = OLD.product_id;
-
-        RETURN OLD;
-
-    ELSIF TG_OP = 'UPDATE' THEN
-
-        -- Reverse the old operation.
-        UPDATE stock
-        SET balance = balance - (OLD.amount * stock_multiplier)
-        WHERE store_id = OLD.store_id
-          AND product_id = OLD.product_id;
-
-        -- Apply the new operation.
-        INSERT INTO stock (product_id, balance)
-        VALUES (NEW.product_id, NEW.amount * stock_multiplier)
-        ON CONFLICT (store_id, product_id)
-            DO UPDATE SET balance = stock.balance + EXCLUDED.balance;
-        RETURN NEW;
-
+    -- Resolve store.
+    IF TG_TABLE_NAME = 'sale_detail' THEN
+        SELECT store_id
+        INTO STRICT v_store_id
+        FROM sale
+        WHERE sale_id = COALESCE(NEW.sale_id, OLD.sale_id);
+    ELSE
+        v_store_id := COALESCE(NEW.store_id, OLD.store_id);
     END IF;
 
-    RETURN NULL;
+    -- Reverse old movement.
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        INSERT INTO stock (store_id, product_id, balance)
+        VALUES (v_store_id,
+                OLD.product_id,
+                -OLD.amount * v_multiplier)
+        ON CONFLICT (store_id, product_id)
+            DO UPDATE SET balance = stock.balance - OLD.amount * v_multiplier;
+    END IF;
+
+    -- Apply new movement.
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        IF v_multiplier = -1 THEN
+
+            UPDATE stock
+            SET balance = balance - NEW.amount
+            WHERE store_id = v_store_id
+              AND product_id = NEW.product_id
+              AND balance >= NEW.amount;
+
+            IF NOT FOUND THEN
+                RAISE EXCEPTION
+                    'Insufficient stock for product % at store %',
+                    NEW.product_id,
+                    v_store_id;
+            END IF;
+
+        ELSE
+
+            INSERT INTO stock (store_id, product_id, balance)
+            VALUES (v_store_id,
+                    NEW.product_id,
+                    NEW.amount)
+            ON CONFLICT (store_id, product_id)
+                DO UPDATE SET balance = stock.balance + EXCLUDED.balance;
+
+        END IF;
+    END IF;
+
+    RETURN CASE
+               WHEN TG_OP = 'DELETE' THEN OLD
+               ELSE NEW
+        END;
 END;
 $$;
+
 
 
 CREATE TRIGGER tg_update_stock_balance_resupply
