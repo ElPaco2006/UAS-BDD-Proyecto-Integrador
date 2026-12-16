@@ -135,4 +135,4 @@ CREATE TRIGGER tg_update_stock_balance_sale
     FOR EACH ROW
 EXECUTE FUNCTION fn_update_stock_balance();
 
-CREATE PUBLICATION pub_sales FOR TABLE sale, sale_detail;
+CREATE PUBLICATION pub_movements FOR TABLE sale, sale_detail, resupply;
