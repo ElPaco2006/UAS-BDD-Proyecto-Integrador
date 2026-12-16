@@ -135,4 +135,5 @@ CREATE TRIGGER tg_update_stock_balance_sale
     FOR EACH ROW
 EXECUTE FUNCTION fn_update_stock_balance();
 
+-- Fragmentación horizontal Implicita (cada sucursal solo tiene sus movimientos, el filtrado es redundante)
 CREATE PUBLICATION pub_movements FOR TABLE sale, sale_detail, resupply;
