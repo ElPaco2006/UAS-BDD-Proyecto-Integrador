@@ -5,4 +5,8 @@ CREATE SUBSCRIPTION sub_global
          dbname=bdd_central
          user=paco
          password=12345'
-    PUBLICATION pub_global;
+    PUBLICATION pub_global
+    WITH (
+        slot_name = 'slot_global_sucursal_2',
+        create_slot = true
+        );
