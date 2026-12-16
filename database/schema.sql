@@ -9,7 +9,7 @@ GRANT ALL ON SCHEMA public TO public;
 -- SUPPLIER
 CREATE TABLE supplier
 (
-    supplier_id  UUID PRIMARY KEY DEFAULT UUIDV4(),
+    supplier_id  SERIAL PRIMARY KEY,
     name         TEXT NOT NULL,
     phone_number TEXT NOT NULL,
     email        TEXT NOT NULL
@@ -18,7 +18,7 @@ CREATE TABLE supplier
 -- CUSTOMER
 CREATE TABLE customer
 (
-    customer_id  UUID PRIMARY KEY DEFAULT UUIDV4(),
+    customer_id  SERIAL PRIMARY KEY,
     name         TEXT NOT NULL,
     phone_number TEXT NOT NULL,
     rfc          TEXT NOT NULL
@@ -27,7 +27,7 @@ CREATE TABLE customer
 -- STORE
 CREATE TABLE store
 (
-    store_id     UUID PRIMARY KEY DEFAULT UUIDV4(),
+    store_id     SERIAL PRIMARY KEY,
     name         TEXT NOT NULL,
     address      TEXT NOT NULL,
     phone_number TEXT NOT NULL,
@@ -37,10 +37,10 @@ CREATE TABLE store
 -- PRODUCT
 CREATE TABLE product
 (
-    product_id  UUID PRIMARY KEY DEFAULT UUIDV4(),
+    product_id  SERIAL PRIMARY KEY,
     sku         TEXT UNIQUE    NOT NULL,
     name        TEXT           NOT NULL,
-    supplier_id UUID REFERENCES supplier (supplier_id),
+    supplier_id INT REFERENCES supplier (supplier_id),
     price       NUMERIC(19, 2) NOT NULL CHECK (price > 0)
 );
 
@@ -51,8 +51,8 @@ CREATE TABLE sale
         CONSTRAINT sale_pk
             PRIMARY KEY                           DEFAULT UUIDV7(),
 
-    customer_id UUID REFERENCES customer (customer_id),
-    store_id    UUID REFERENCES store (store_id),
+    customer_id INT REFERENCES customer (customer_id),
+    store_id    INT REFERENCES store (store_id),
 
     created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
@@ -62,7 +62,7 @@ CREATE TABLE sale_detail
 (
     sale_detail_id UUID PRIMARY KEY DEFAULT UUIDV7(),
     sale_id        UUID REFERENCES sale (sale_id),
-    product_id     UUID REFERENCES product (product_id),
+    product_id     INT REFERENCES product (product_id),
     amount         NUMERIC NOT NULL CHECK (amount > 0)
 );
 
@@ -70,9 +70,9 @@ CREATE TABLE sale_detail
 CREATE TABLE resupply
 (
     resupply_id UUID PRIMARY KEY                  DEFAULT UUIDV7(),
-    store_id    UUID REFERENCES store (store_id),
-    product_id  UUID REFERENCES product (product_id),
-    supplier_id UUID REFERENCES supplier (supplier_id),
+    store_id    INT REFERENCES store (store_id),
+    product_id  INT REFERENCES product (product_id),
+    supplier_id INT REFERENCES supplier (supplier_id),
     created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     amount      NUMERIC                  NOT NULL CHECK (amount > 0)
 );
@@ -107,7 +107,7 @@ EXECUTE FUNCTION fn_set_resupply_supplier();
 
 -- Helpers
 CREATE FUNCTION fn_get_supplier(supplier_name TEXT)
-    RETURNS UUID
+    RETURNS INT
     LANGUAGE SQL
     STABLE
 AS
@@ -119,7 +119,7 @@ LIMIT 1;
 $$;
 
 CREATE FUNCTION fn_get_store(store_name TEXT)
-    RETURNS UUID
+    RETURNS INT
     LANGUAGE SQL
     STABLE
 AS
@@ -131,7 +131,7 @@ LIMIT 1;
 $$;
 
 CREATE FUNCTION fn_get_product(product_sku TEXT)
-    RETURNS UUID
+    RETURNS INT
     LANGUAGE SQL
     STABLE
 AS
@@ -143,7 +143,7 @@ LIMIT 1;
 $$;
 
 CREATE FUNCTION fn_get_customer(customer_name TEXT)
-    RETURNS UUID
+    RETURNS INT
     LANGUAGE SQL
     STABLE
 AS

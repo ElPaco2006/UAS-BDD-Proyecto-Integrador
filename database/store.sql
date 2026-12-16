@@ -1,9 +1,9 @@
 -- STOCK
 CREATE TABLE stock
 (
-    store_id   UUID
+    store_id   INT
         REFERENCES store (store_id),
-    product_id UUID
+    product_id INT
         REFERENCES product (product_id),
     balance    NUMERIC NOT NULL DEFAULT 0 CHECK (balance >= 0),
 
@@ -11,7 +11,7 @@ CREATE TABLE stock
 );
 
 CREATE OR REPLACE FUNCTION fn_create_sale(
-    p_customer_id UUID,
+    p_customer_id INT,
     p_items JSONB
 )
     RETURNS UUID
@@ -29,7 +29,7 @@ BEGIN
     -- Insert sale details.
     INSERT INTO sale_detail (sale_id, product_id, amount)
     SELECT v_sale_id,
-           (item ->> 'product_id')::UUID,
+           (item ->> 'product_id')::INT,
            (item ->> 'amount')::NUMERIC
     FROM jsonb_array_elements(p_items) AS item;
 
@@ -58,7 +58,7 @@ CREATE OR REPLACE FUNCTION fn_update_stock_balance()
 AS
 $$
 DECLARE
-    v_store_id   UUID;
+    v_store_id   INT;
     v_multiplier NUMERIC;
 BEGIN
     v_multiplier := CASE TG_TABLE_NAME
