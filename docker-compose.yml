@@ -1,0 +1,12 @@
+name: BDD-Proyecto-Integrador
+services:
+  central:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: bdd_central
+      POSTGRES_USER: paco
+      POSTGRES_PASSWORD: 12345
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
+    ports:
+      - "6000:5432"
