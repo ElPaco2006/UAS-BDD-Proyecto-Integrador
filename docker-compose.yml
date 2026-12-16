@@ -28,12 +28,11 @@ services:
     volumes:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
       - ./database/store.sql:/docker-entrypoint-initdb.d/02.sql
-      - ./database/store_2.sql:/docker-entrypoint-initdb.d/03.sql
     command: postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10
     ports:
       - "6002:5432"
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U paco -d bdd_central" ]
+      test: [ "CMD-SHELL", "pg_isready -U paco -d bdd_sucursal" ]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -47,13 +46,19 @@ services:
       sucursal-2:
         condition: service_healthy
     volumes:
-      - ./database:/sub
+      - ./database/subscriptions:/subscriptions
+      - ./database/data:/data
     entrypoint: ["/bin/bash", "-c"]
     command: >
       "
       set -e;
-      PGPASSWORD=$$POSTGRES_PASSWORD psql -h central -U paco -d bdd_central -f /sub/master_subscription.sql;
-      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-2 -U paco -d bdd_sucursal -f /sub/store_subscription.sql;      
+      PGPASSWORD=$$POSTGRES_PASSWORD psql -h central -U paco -d bdd_central -f /subscriptions/master_subscription.sql;
+      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-2 -U paco -d bdd_sucursal -f /subscriptions/store_subscription.sql;   
+      
+      echo 'Rezando de que sincronize todo';
+      sleep 15;
+      
+      PGPASSWORD=$$POSTGRES_PASSWORD psql -h sucursal-2 -U paco -d bdd_sucursal -f /data/store_2.sql;
       "
     environment:
       POSTGRES_PASSWORD: 12345
