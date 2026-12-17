@@ -3,7 +3,7 @@
 
 CREATE SUBSCRIPTION sub_global
     CONNECTION
-        'host=192.168.100.28
+        'host=
          port=6000
          dbname=bdd_central
          user=paco
@@ -16,7 +16,7 @@ CREATE SUBSCRIPTION sub_global
 
 CREATE SUBSCRIPTION sub_cashier_1
     CONNECTION
-        'host=192.168.100.28
+        'host=
          port=6000
          dbname=bdd_central
          user=paco

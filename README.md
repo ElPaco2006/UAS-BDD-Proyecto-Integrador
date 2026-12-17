@@ -4,7 +4,7 @@ Central - Maquina local
 
 Nodo 1 - LAN
 
-Nodo 2 - Remoto a través de tunel
+Nodo 2 - LAN también XD
 
 ## Como correr
 
