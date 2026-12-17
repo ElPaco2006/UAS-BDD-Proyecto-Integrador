@@ -49,7 +49,19 @@ CREATE TABLE cashier
 (
     cashier_id SERIAL PRIMARY KEY,
     store_id   INT REFERENCES store (store_id),
-    name       TEXT NOT NULL
+    name       TEXT NOT NULL,
+    UNIQUE (cashier_id, store_id)
+);
+
+CREATE TABLE cashier_stuff
+(
+    cashier_id INT PRIMARY KEY REFERENCES cashier ON UPDATE CASCADE ON DELETE CASCADE,
+    store_id   INT REFERENCES store (store_id), -- This is just for the assigment, it is broken af
+    salary     NUMERIC(19, 2) CHECK ( salary >= 0 ),
+    email      TEXT NOT NULL,
+
+    FOREIGN KEY (cashier_id, store_id)
+        REFERENCES cashier (cashier_id, store_id)
 );
 
 -- SALE
@@ -57,13 +69,13 @@ CREATE TABLE sale
 (
     sale_id     UUID
         CONSTRAINT sale_pk
-            PRIMARY KEY                           DEFAULT UUIDV7(),
+            PRIMARY KEY                                      DEFAULT UUIDV7(),
 
     customer_id INT REFERENCES customer (customer_id),
     store_id    INT REFERENCES store (store_id),
     cashier_id  INT REFERENCES cashier (cashier_id) NULL,
 
-    created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+    created_at  TIMESTAMP WITH TIME ZONE            NOT NULL DEFAULT NOW()
 );
 
 -- SALE DETAIL
