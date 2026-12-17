@@ -44,6 +44,14 @@ CREATE TABLE product
     price       NUMERIC(19, 2) NOT NULL CHECK (price > 0)
 );
 
+-- Cashier
+CREATE TABLE cashier
+(
+    cashier_id SERIAL PRIMARY KEY,
+    store_id   INT REFERENCES store (store_id),
+    name       TEXT NOT NULL
+);
+
 -- SALE
 CREATE TABLE sale
 (
@@ -53,6 +61,7 @@ CREATE TABLE sale
 
     customer_id INT REFERENCES customer (customer_id),
     store_id    INT REFERENCES store (store_id),
+    cashier_id  INT REFERENCES cashier (cashier_id) NULL,
 
     created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
@@ -76,7 +85,6 @@ CREATE TABLE resupply
     created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     amount      NUMERIC                  NOT NULL CHECK (amount > 0)
 );
-
 
 -- Triggers and stuff
 CREATE FUNCTION fn_set_resupply_supplier()
@@ -110,11 +118,9 @@ CREATE OR REPLACE FUNCTION fn_check_sale_has_details()
 AS
 $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM sale_detail
-        WHERE sale_id = NEW.sale_id
-    ) THEN
+    IF NOT EXISTS (SELECT 1
+                   FROM sale_detail
+                   WHERE sale_id = NEW.sale_id) THEN
         RAISE EXCEPTION 'Sale % must have at least one detail', NEW.sale_id;
     END IF;
 

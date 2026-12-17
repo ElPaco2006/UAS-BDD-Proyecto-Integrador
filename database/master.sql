@@ -39,4 +39,14 @@ VALUES ('PUBLICO EN GENERAL', '', 'XAXX010101000'),
        ('Juan Perez', '6681421996', '1234567890ashy'),
        ('Paco', '6731234567', 'PACO010101000');
 
+-- CASHIER
+INSERT INTO cashier (store_id, name)
+VALUES (fn_get_store('Tienda 1'), 'Pacuso'),
+       (fn_get_store('Tienda 1'), 'Rene'),
+       (fn_get_store('Tienda 2'), 'Natael'),
+       (fn_get_store('Tienda 2'), 'Jesús');
+
+
 CREATE PUBLICATION pub_global FOR TABLE store, supplier, product, customer;
+CREATE PUBLICATION pub_cashier_1 FOR TABLE cashier WHERE ( store_id = 1); -- Hardcoded because lazyness
+CREATE PUBLICATION pub_cashier_2 FOR TABLE cashier WHERE ( store_id = 2);
