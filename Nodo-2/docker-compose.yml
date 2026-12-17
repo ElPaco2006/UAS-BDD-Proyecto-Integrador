@@ -6,8 +6,8 @@ services:
       POSTGRES_USER: paco
       POSTGRES_PASSWORD: 12345
     volumes:
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
-      - ../store.sql:/docker-entrypoint-initdb.d/02.sql
+      - ./../schema.sql:/docker-entrypoint-initdb.d/01.sql
+      - ./../store.sql:/docker-entrypoint-initdb.d/02.sql
       - ./store_config.sql:/docker-entrypoint-initdb.d/03.sql
       - ./subscription.sql:/docker-entrypoint-initdb.d/04.sql
     command: postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10
