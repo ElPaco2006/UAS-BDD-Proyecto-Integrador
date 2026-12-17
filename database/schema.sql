@@ -104,6 +104,30 @@ CREATE TRIGGER tg_set_resupply_supplier
     FOR EACH ROW
 EXECUTE FUNCTION fn_set_resupply_supplier();
 
+CREATE OR REPLACE FUNCTION fn_check_sale_has_details()
+    RETURNS TRIGGER
+    LANGUAGE PLPGSQL
+AS
+$$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM sale_detail
+        WHERE sale_id = NEW.sale_id
+    ) THEN
+        RAISE EXCEPTION 'Sale % must have at least one detail', NEW.sale_id;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER tg_sale_requires_details
+    AFTER INSERT OR UPDATE
+    ON sale
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+EXECUTE FUNCTION fn_check_sale_has_details();
 
 -- Helpers
 CREATE FUNCTION fn_get_supplier(supplier_name TEXT)
