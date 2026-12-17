@@ -1,0 +1,6 @@
+ALTER TABLE sale
+    ALTER COLUMN store_id SET DEFAULT FN_GET_STORE('Tienda 1');
+ALTER TABLE stock
+    ALTER COLUMN store_id SET DEFAULT FN_GET_STORE('Tienda 1');
+ALTER TABLE resupply
+    ALTER COLUMN store_id SET DEFAULT FN_GET_STORE('Tienda 1');

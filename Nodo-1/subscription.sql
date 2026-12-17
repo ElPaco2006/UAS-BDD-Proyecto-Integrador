@@ -1,7 +1,10 @@
+
+-- CAMBIAR IP's AQUI
+
 CREATE SUBSCRIPTION sub_global
     CONNECTION
-        'host=central
-         port=5432
+        'host=192.168.100.28
+         port=6000
          dbname=bdd_central
          user=paco
          password=12345'
@@ -13,8 +16,8 @@ CREATE SUBSCRIPTION sub_global
 
 CREATE SUBSCRIPTION sub_cashier_1
     CONNECTION
-        'host=central
-         port=5432
+        'host=192.168.100.28
+         port=6000
          dbname=bdd_central
          user=paco
          password=12345'

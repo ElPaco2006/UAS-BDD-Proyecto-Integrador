@@ -1,10 +1,3 @@
-ALTER TABLE sale
-    ALTER COLUMN store_id SET DEFAULT FN_GET_STORE('Tienda 2');
-ALTER TABLE stock
-    ALTER COLUMN store_id SET DEFAULT FN_GET_STORE('Tienda 2');
-ALTER TABLE resupply
-    ALTER COLUMN store_id SET DEFAULT FN_GET_STORE('Tienda 2');
-
 INSERT INTO resupply (product_id, amount)
 VALUES
     (fn_get_product('MACH-18X'), 20),
