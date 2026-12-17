@@ -1,0 +1,19 @@
+services:
+  sucursal-1:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: bdd_sucursal
+      POSTGRES_USER: paco
+      POSTGRES_PASSWORD: 12345
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01.sql
+      - ../store.sql:/docker-entrypoint-initdb.d/02.sql
+    command: postgres -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U paco -d bdd_sucursal" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    ports:
+      - "6001:5432"
