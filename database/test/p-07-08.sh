@@ -1,49 +1,26 @@
 #!/bin/bash
 
 source ./util.sh
+
+echo "=== Detener nodo de sucursal ==="
 CONTAINER="bdd-proyecto-integrador-sucursal-1-1"
 DATABASE="bdd_sucursal"
+psql -c "SELECT * FROM customer;"
+stop_container $CONTAINER
 
-echo "=== Catalogo de un Nodo ==="
+echo "El nodo central funciona sin problemas"
+CONTAINER="bdd-proyecto-integrador-central-1"
+DATABASE="bdd_central"
+psql -c "INSERT INTO customer (name, phone_number, rfc) VALUES ('Nuevo Caido', '1234567890', 'ABC1234567890');"
 
-# Add inventory
-echo "Añadiendo existencias..."
-psql -c "
-  INSERT INTO resupply (product_id, amount)
-  VALUES (fn_get_product('PRUEBA-ZERO'), 3);
-"
+sleep 5
+echo "El otro nodo como si nada"
+CONTAINER="bdd-proyecto-integrador-sucursal-2-1"
+DATABASE="bdd_sucursal"
+psql -c "SELECT * FROM customer;"
 
-# Display inventory
-echo "=== Existencias ==="
-psql -c "
-  SELECT p.sku, s.balance
-  FROM product p
-  JOIN stock s ON s.product_id = p.product_id;
-"
-
-# Attempt to sell more than available stock
-echo "=== Vender mas del stock ==="
-sell 'PRUEBA-ZERO' 4
-
-# Concurrent sales
-echo "=== Vender al mismo tiempo ==="
-sell 'PRUEBA-ZERO' 2 &
-PID1=$!
-
-sell 'PRUEBA-ZERO' 2 &
-PID2=$!
-
-wait "$PID1"
-wait "$PID2"
-
-# Attempt another sale
-echo "=== Venta adicional ==="
-sell 'PRUEBA-ZERO' 1
-
-# Attempt to sell zero units
-echo "=== Vender 0 ==="
-sell 'PRUEBA-ZERO' 0
-
-# Branch inventory isolation
-echo "=== Aislamiento de existencias entre sucursales ==="
-echo "Las sucursales no pueden vender el stock de otras sucursales."
+echo "=== Restableciendo conexion del nodo de sucursal ==="
+CONTAINER="bdd-proyecto-integrador-sucursal-1-1"
+start_container $CONTAINER
+sleep 5
+psql -c "SELECT * FROM customer;"
